@@ -57,6 +57,8 @@ These commands require the updated winget manifest and ZIP layout to be publishe
 
 For a manual build without creating a GitHub release, run the Build winget workflow with `publish_release` disabled. The build remains available as a workflow artifact.
 
+For winget submission, configure the repository Actions secret `WINGET_GITHUB_TOKEN` with a GitHub personal access token (classic) that has the `public_repo` scope. Fine-grained tokens are not supported by wingetcreate. If `WINGET_GITHUB_TOKEN` is unset, the workflows use `GH_PAT` instead. See the [wingetcreate token documentation](https://github.com/microsoft/winget-create/blob/v1.12.13.0/doc/token.md).
+
 ## Technical Details
 
 - Build toolchain: MSYS2

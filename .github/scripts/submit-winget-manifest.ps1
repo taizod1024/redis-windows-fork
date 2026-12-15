@@ -134,9 +134,14 @@ if ($installerManifest -notmatch "(?m)^  Scope: user\r?$" -or $installerManifest
   throw "The installer manifest must include both user and machine scopes."
 }
 
-$submitArguments = @("submit", $versionDirectory, "--token", $Token, "--no-open")
-
-& $WingetCreatePath @submitArguments
-if ($LASTEXITCODE -ne 0) {
-  throw "wingetcreate submit failed with exit code $LASTEXITCODE."
+$previousWingetToken = $env:WINGET_CREATE_GITHUB_TOKEN
+try {
+  $env:WINGET_CREATE_GITHUB_TOKEN = $Token
+  & $WingetCreatePath submit $versionDirectory --no-open
+  if ($LASTEXITCODE -ne 0) {
+    throw "wingetcreate submit failed with exit code $LASTEXITCODE."
+  }
+}
+finally {
+  $env:WINGET_CREATE_GITHUB_TOKEN = $previousWingetToken
 }
