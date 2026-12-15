@@ -20,6 +20,10 @@ on:
         description: "Mark as Pre-release"
         default: false
         type: boolean
+      publish_release:
+        description: "Publish build artifacts to Releases"
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -32,5 +36,6 @@ jobs:
       release_version: ${{ inputs.tag_name }}
       make_latest: ${{ inputs.make_latest }}
       prerelease: ${{ inputs.prerelease }}
+      publish_release: ${{ inputs.publish_release }}
       skip_publish: true
     secrets: inherit

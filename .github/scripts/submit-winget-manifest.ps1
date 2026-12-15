@@ -35,14 +35,18 @@ try {
   $requiredEntries = @(
     "redis-server.exe",
     "msys-2.0.dll",
-    "msys-crypto-3.dll",
-    "msys-ssl-3.dll",
     "msys-gcc_s-seh-1.dll",
     "msys-stdc++-6.dll"
   )
   $missingEntries = @($requiredEntries | Where-Object { $_ -notin $archiveEntries })
   if ($missingEntries.Count -gt 0) {
     throw "ZIP must contain Redis and its runtime DLLs at the archive root. Missing: $($missingEntries -join ', ')"
+  }
+  foreach ($library in @("crypto", "ssl")) {
+    $dlls = @($archiveEntries | Where-Object { $_ -match "^msys-$library-[^\\/]+\.dll$" })
+    if ($dlls.Count -ne 1) {
+      throw "ZIP must contain exactly one OpenSSL $library DLL at the archive root; found $($dlls.Count)."
+    }
   }
 }
 finally {

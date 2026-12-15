@@ -19,6 +19,10 @@ on:
         required: false
         type: boolean
         default: false
+      publish_release:
+        required: false
+        type: boolean
+        default: true
       skip_publish:
         required: false
         type: boolean
@@ -153,7 +157,15 @@ jobs:
             exit 1
           fi
 
-          cp /usr/bin/msys-2.0.dll /usr/bin/msys-crypto-3.dll /usr/bin/msys-ssl-3.dll /usr/bin/msys-gcc_s-seh-1.dll /usr/bin/msys-stdc++-6.dll ${{ env.REDIS_DIST }}-msys2
+          cp /usr/bin/msys-2.0.dll /usr/bin/msys-gcc_s-seh-1.dll /usr/bin/msys-stdc++-6.dll ${{ env.REDIS_DIST }}-msys2
+          for library in crypto ssl; do
+            mapfile -t dlls < <(pacman -Ql libopenssl | awk -v prefix="/usr/bin/msys-$library-" 'index($2, prefix) == 1 && $2 ~ /[.]dll$/ {print $2}')
+            if (( ${#dlls[@]} != 1 )); then
+              echo "Expected one installed OpenSSL $library DLL, found ${#dlls[@]}" >&2
+              exit 1
+            fi
+            cp "${dlls[0]}" ${{ env.REDIS_DIST }}-msys2
+          done
           sed -i 's/pidfile \/var\/run/pidfile ./' ${{ env.REDIS_DIST }}-msys2/redis.conf
           cd ${{ env.REDIS_DIST }}-msys2
           zip -q -r ../${{ env.REDIS_DIST }}-msys2.zip *
@@ -201,8 +213,6 @@ jobs:
           $requiredFiles = @(
             "redis-server.exe",
             "msys-2.0.dll",
-            "msys-crypto-3.dll",
-            "msys-ssl-3.dll",
             "msys-gcc_s-seh-1.dll",
             "msys-stdc++-6.dll",
             "LICENCES/redis/LICENSE.txt",
@@ -217,6 +227,12 @@ jobs:
           if ($missing.Count -gt 0) {
             throw "Missing files in package: $($missing -join ', ')"
           }
+          foreach ($library in @("crypto", "ssl")) {
+            $dlls = @(Get-ChildItem -LiteralPath $packageRoot -File | Where-Object { $_.Name -match "^msys-$library-[^\\/]+\.dll$" })
+            if ($dlls.Count -ne 1) {
+              throw "Expected one OpenSSL $library DLL in package, found $($dlls.Count)."
+            }
+          }
 
       - name: Upload MSYS2 builds
         uses: actions/upload-artifact@v7
@@ -227,6 +243,7 @@ jobs:
             hashes-msys2.txt
   release:
     needs: [prepare, build-msys2]
+    if: ${{ inputs.publish_release }}
     runs-on: windows-latest
 
     steps:

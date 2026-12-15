@@ -55,6 +55,8 @@ Passing the same `--location` during upgrades keeps the installation path unchan
 
 These commands require the updated winget manifest and ZIP layout to be published. Existing installations must be uninstalled and reinstalled once to move to this location.
 
+For a manual build without creating a GitHub release, run the Build winget workflow with `publish_release` disabled. The build remains available as a workflow artifact.
+
 ## Technical Details
 
 - Build toolchain: MSYS2
